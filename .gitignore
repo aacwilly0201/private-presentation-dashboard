@@ -1,0 +1,16 @@
+# Local/private source data
+data/private/
+*.env
+.env.*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
