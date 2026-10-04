@@ -1,23 +1,83 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex, nofollow, noarchive">
-  <title>簡報儀表板</title>
-  <style>
-    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0b1220; color: #e5eefc; }
-    main { width: min(760px, calc(100% - 48px)); padding: 48px; border: 1px solid #263752; border-radius: 24px; background: #111c2f; box-shadow: 0 24px 80px #0008; }
-    h1 { margin-top: 0; font-size: clamp(2rem, 5vw, 4rem); }
-    p { color: #aec0dc; line-height: 1.7; }
-    code { color: #7dd3fc; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>IP&amp;物販授權統計儀表板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<link rel="stylesheet" href="assets/dashboard.css">
 </head>
 <body>
-  <main>
-    <h1>部署骨架已就緒</h1>
-    <p>此頁是暫時的部署驗證頁。請讓 Claude Code 依照專案根目錄的 <code>CLAUDE_CODE_BRIEF.md</code> 製作正式的單頁儀表板。</p>
-  </main>
+<header>
+  <h1 id="title">IP&amp;物販授權統計儀表板</h1>
+  <div class="filters">
+    <div class="filter">
+      <label for="fRegion">地區</label>
+      <select id="fRegion"><option value="">全部</option></select>
+    </div>
+    <div class="filter">
+      <label for="fAgent">代理商</label>
+      <select id="fAgent"><option value="">全部</option></select>
+    </div>
+    <div class="filter" id="seasonFilter">
+      <span class="flabel" id="seasonLabel">季別</span>
+      <button type="button" class="ms-btn" id="seasonBtn" aria-haspopup="true" aria-expanded="false" aria-labelledby="seasonLabel seasonBtn">全部</button>
+      <div class="ms-panel" id="seasonPanel" role="group" aria-labelledby="seasonLabel"></div>
+    </div>
+    <div class="filter" id="monthFilter">
+      <span class="flabel" id="monthLabel">月別</span>
+      <button type="button" class="ms-btn" id="monthBtn" aria-haspopup="true" aria-expanded="false" aria-labelledby="monthLabel monthBtn">全部</button>
+      <div class="ms-panel" id="monthPanel" role="group" aria-labelledby="monthLabel"></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="loading" id="loading" role="status">資料載入中…</div>
+  <div class="notice" id="notice"></div>
+
+  <section class="kpis">
+    <div class="kpi"><h2>授權案例統計</h2><div class="num" id="kpiCases">–</div></div>
+    <div class="kpi"><h2>IP數統計</h2><div class="num" id="kpiIps">–</div></div>
+  </section>
+
+  <section class="card trend">
+    <h2>活動統計走勢圖</h2>
+    <div class="chart" id="trendChart"></div>
+  </section>
+
+  <section class="card agent">
+    <h2>授權&amp;主辦方統計長條圖</h2>
+    <div class="chart" id="agentChart"></div>
+  </section>
+
+  <div class="left">
+    <section class="card">
+      <h2>授權類型圓餅圖</h2>
+      <div class="chart" id="pieChart"></div>
+    </section>
+    <section class="card">
+      <h2 style="font-size:1.05rem">授權類型細項</h2>
+      <div class="chart" id="subtypeChart"></div>
+    </section>
+  </div>
+
+  <section class="card ipbar">
+    <h2>IP統計長條圖</h2>
+    <div class="chart" id="ipChart"></div>
+  </section>
+
+  <section class="card region">
+    <h2>各地區授權統計直方圖</h2>
+    <div class="chart" id="regionChart"></div>
+  </section>
+</main>
+
+<script src="assets/dashboard.js"></script>
 </body>
 </html>

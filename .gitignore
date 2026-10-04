@@ -1,5 +1,6 @@
 # Local/private source data
 data/private/
+*.xlsx
 *.env
 .env.*
 
