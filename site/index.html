@@ -518,7 +518,7 @@ function render() {
 /* ================== 啟動 ================== */
 function showNotice(html) { const n = $("notice"); n.innerHTML = html; n.style.display = "block"; }
 
-Papa.parse(DATA_URL, {
+Papa.parse(`${DATA_URL}?v=${Date.now()}`, {   // 加上時間參數，每次都抓最新資料，避免讀到快取
   download: true, header: true, skipEmptyLines: true,
   transformHeader: h => h.trim().replace(/^\uFEFF/, ""),
   transform: v => v.trim(),
