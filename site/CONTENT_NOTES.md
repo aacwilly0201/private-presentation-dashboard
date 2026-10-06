@@ -5,8 +5,6 @@
 | 頁面標題、瀏覽器分頁標題 | `site/index.html` 的 `<h1 id="title">` 與 `<title>`；標題前的季別／月別由 `assets/dashboard.js` 的 `render()` 依篩選自動加上 |
 | 各圖表標題、KPI 名稱 | `site/index.html` 各 `<section>` 內的 `<h2>` |
 | 篩選條件（地區、代理商、季別、月別） | `site/index.html` 的 `.filters`；選項由資料自動產生，邏輯在 `assets/dashboard.js` 的 `buildFilters()`、`multiSelect()` |
-| 剛開啟頁面時預設的季別 | `assets/dashboard.js` 的 `DEFAULT_SEASONS`（目前為 `2026 Q3`） |
-| 地區篩選選單的排列順序 | `assets/dashboard.js` 的 `REGION_ORDER` |
 | 授權類型顏色 | `assets/dashboard.js` 的 `CATEGORY_COLORS` |
 | 地區顏色 | `assets/dashboard.js` 的 `REGION_COLORS` |
 | 頁面主色、卡片顏色 | `assets/dashboard.css` 開頭的 `:root` 變數 |

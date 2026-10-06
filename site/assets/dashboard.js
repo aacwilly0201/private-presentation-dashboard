@@ -13,10 +13,6 @@ const REGION_COLORS = {
   "其他 / Others": "#A9998C", "(空白)": "#4A7FC1"
 };
 const FONT = '"Noto Sans TC", "Microsoft JhengHei", sans-serif';
-// 地區篩選選單的排列順序（未列出的地區排在最後）
-const REGION_ORDER = ["台港澳 / TW", "東南亞 / SEA", "大陸 / China", "南亞 / India", "其他 / Others"];
-// 剛開啟頁面時預設勾選的季別（資料裡沒有這些季別時改為全選）
-const DEFAULT_SEASONS = ["2026 Q3"];
 
 /* ================== 工具函式 ================== */
 const $ = (id) => document.getElementById(id);
@@ -48,19 +44,15 @@ const uniqList = (rows, key) => [...new Set(rows.flatMap(r => r[key]))].sort();
 
 /* ================== 篩選器 ================== */
 function buildFilters() {
-  const rank = (v) => { const i = REGION_ORDER.indexOf(v); return i < 0 ? REGION_ORDER.length : i; };
-  uniq(RAW, "region").sort((a, b) => rank(a) - rank(b))
-    .forEach(v => $("fRegion").add(new Option(v, v)));
+  uniq(RAW, "region").forEach(v => $("fRegion").add(new Option(v, v)));
   const agentOrder = sortDesc(countBy(RAW, "agent")).map(d => d[0]);
   agentOrder.forEach(v => $("fAgent").add(new Option(v, v)));
 
   $("fRegion").addEventListener("change", e => { state.region = e.target.value; render(); });
   $("fAgent").addEventListener("change",  e => { state.agent  = e.target.value; render(); });
 
-  // 季別：預設勾選 DEFAULT_SEASONS；變更時重建月別選項（只列出所選季別內的月份，預設全選）
-  const seasons = uniqList(RAW, "seasons");
-  const initial = seasons.filter(s => DEFAULT_SEASONS.includes(s));
-  multiSelect("season", seasons, () => { refreshMonths(); render(); }, initial.length ? initial : seasons);
+  // 季別：變更時重建月別選項（只列出所選季別內的月份，預設全選）
+  multiSelect("season", uniqList(RAW, "seasons"), () => { refreshMonths(); render(); });
   refreshMonths();
 }
 
@@ -69,13 +61,13 @@ function refreshMonths() {
   multiSelect("month", months, render);
 }
 
-// 多選下拉：key 對應 state[key + "s"]、#keyFilter / #keyBtn / #keyPanel；selected 為預設勾選的值
-function multiSelect(key, values, onChange, selected = values) {
-  const set = state[key + "s"] = new Set(selected);
+// 多選下拉：key 對應 state[key + "s"]、#keyFilter / #keyBtn / #keyPanel
+function multiSelect(key, values, onChange) {
+  const set = state[key + "s"] = new Set(values);
   const panel = $(key + "Panel"), btn = $(key + "Btn"), box = $(key + "Filter");
   panel.innerHTML =
-    `<label><input type="checkbox" value="__all"${set.size === values.length ? " checked" : ""}> 全選</label>` +
-    values.map(v => `<label><input type="checkbox" value="${v}"${set.has(v) ? " checked" : ""}> ${v}</label>`).join("");
+    `<label><input type="checkbox" value="__all" checked> 全選</label>` +
+    values.map(v => `<label><input type="checkbox" value="${v}" checked> ${v}</label>`).join("");
 
   const updateButton = () => {
     const n = state[key + "s"].size;
