@@ -3,14 +3,175 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow, noarchive">
 <title>IP&amp;物販授權統計儀表板</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-<link rel="stylesheet" href="assets/dashboard.css">
+<style>
+  :root {
+    --orange: #E46A33;
+    --orange-deep: #C9541F;
+    --page: #EADBC0;
+    --card: #F7EBDD;
+    --card-edge: #E5D3BC;
+    --brown: #8E6650;
+    --brown-dark: #5E4033;
+    --tan: #D8B880;
+    --ink: #2E2420;
+    --muted: #7A6558;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+    background: var(--page);
+    color: var(--ink);
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    background: var(--orange);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 14px 20px;
+  }
+  header h1 {
+    margin: 0;
+    color: #fff;
+    font-weight: 900;
+    font-size: clamp(1.4rem, 3.2vw, 2.6rem);
+    letter-spacing: 0.02em;
+  }
+  .filters { display: flex; gap: 12px; flex-wrap: wrap; }
+  .filter {
+    border: 3px solid #F6C8A9;
+    border-radius: 12px;
+    padding: 6px 12px 10px;
+    width: 165px;
+    position: relative;
+  }
+  .filter label, .filter .flabel {
+    display: block;
+    color: #fff;
+    font-size: 1.05rem;
+    margin-bottom: 4px;
+  }
+  .filter select, .filter .ms-btn {
+    width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font: inherit;
+    font-size: 0.95rem;
+    background: #fff;
+    color: var(--ink);
+    border: 1px solid var(--muted);
+    padding: 5px 8px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .filter select:focus-visible, .ms-btn:focus-visible, .ms-panel input:focus-visible {
+    outline: 3px solid var(--brown-dark);
+    outline-offset: 2px;
+  }
+  .ms-panel {
+    display: none;
+    position: absolute;
+    right: 0; top: calc(100% + 4px);
+    z-index: 20;
+    background: #fff;
+    border: 1px solid var(--muted);
+    min-width: 100%;
+    padding: 6px 0;
+    box-shadow: 0 6px 18px rgba(60, 35, 20, .25);
+  }
+  .ms-panel.open { display: block; }
+  .ms-panel label {
+    display: flex; gap: 8px; align-items: center;
+    color: var(--ink); font-size: .95rem;
+    padding: 5px 12px; margin: 0; cursor: pointer; white-space: nowrap;
+  }
+  .ms-panel label:hover { background: #F7EBDD; }
+
+  /* ---------- Layout ---------- */
+  main {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 14px;
+    padding: 14px;
+  }
+  .card {
+    background: var(--card);
+    border: 3px solid var(--card-edge);
+    border-radius: 14px;
+    padding: 10px 14px;
+    min-width: 0;
+  }
+  .card h2 {
+    margin: 0 0 4px;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  .chart { width: 100%; }
+
+  .kpis { grid-column: 1 / 5; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-content: start; }
+  .kpi {
+    background: #fff;
+    border: 8px solid var(--brown-dark);
+    border-radius: 16px;
+    box-shadow: 4px 6px 10px rgba(60, 35, 20, .3);
+    padding: 12px;
+    text-align: center;
+  }
+  .kpi h2 { font-size: 1.25rem; margin: 0 0 8px; }
+  .kpi .num {
+    font-size: clamp(2rem, 3.4vw, 3rem);
+    font-weight: 500;
+    padding: 14px 0;
+    border: 1px solid #EEE6DC;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .trend  { grid-column: 5 / 8; }
+  .agent  { grid-column: 8 / 13; }
+  .left   { grid-column: 1 / 5; display: grid; gap: 14px; grid-template-rows: auto auto; }
+  .ipbar  { grid-column: 5 / 9; }
+  .region { grid-column: 9 / 13; }
+  .left h2 { text-align: center; }
+  #subtypeChart { }
+
+  #trendChart, #agentChart { height: 250px; }
+  #pieChart { height: 250px; }
+  #subtypeChart { height: 190px; }
+  #ipChart, #regionChart { height: 470px; }
+
+  .notice {
+    grid-column: 1 / -1;
+    background: #fff4e8;
+    border: 2px solid var(--orange);
+    border-radius: 10px;
+    padding: 14px 18px;
+    display: none;
+  }
+  .notice code { background: #f1e3d2; padding: 1px 6px; border-radius: 4px; }
+
+  @media (max-width: 1100px) {
+    .kpis   { grid-column: 1 / -1; }
+    .trend  { grid-column: 1 / 7; }
+    .agent  { grid-column: 7 / 13; }
+    .left   { grid-column: 1 / -1; }
+    .ipbar  { grid-column: 1 / 7; }
+    .region { grid-column: 7 / 13; }
+  }
+  @media (max-width: 720px) {
+    .trend, .agent, .ipbar, .region { grid-column: 1 / -1; }
+    header { padding: 12px 14px; }
+    .filter { width: auto; min-width: 0; flex: 1 1 140px; }
+  }
+</style>
 </head>
 <body>
 <header>
@@ -38,7 +199,6 @@
 </header>
 
 <main>
-  <div class="loading" id="loading" role="status">資料載入中…</div>
   <div class="notice" id="notice"></div>
 
   <section class="kpis">
@@ -78,6 +238,300 @@
   </section>
 </main>
 
-<script src="assets/dashboard.js"></script>
+<script>
+/* ================== 設定 ================== */
+const DATA_URL = "data.csv";          // 資料檔路徑
+const C = {
+  brown: "#8E6650", brownDark: "#5E4033", tan: "#D8B880",
+  ink: "#2E2420", muted: "#7A6558", grid: "#C9B8A6"
+};
+// 授權類型顏色（依 category 欄位值）
+const CATEGORY_COLORS = { "物販/Goods": "#A98571", "IP授權/IP Licensing": "#D8B880" };
+// 地區顏色（依 region 欄位值，未列出的用預設色）
+const REGION_COLORS = {
+  "台港澳 / TW&HK": "#E98A5E", "大陸 / China": "#B4502A",
+  "東南亞 / SEA": "#EFA88A", "南亞 / India": "#E8622A",
+  "其他 / Others": "#A9998C", "(空白)": "#4A7FC1"
+};
+const FONT = '"Noto Sans TC", "Microsoft JhengHei", sans-serif';
+
+/* ================== 工具函式 ================== */
+const $ = (id) => document.getElementById(id);
+const countBy = (rows, key) => {
+  const m = new Map();
+  rows.forEach(r => m.set(r[key], (m.get(r[key]) || 0) + 1));
+  return m;
+};
+const sortDesc = (m) => [...m.entries()].sort((a, b) => b[1] - a[1]);
+const uniq = (rows, key) => [...new Set(rows.map(r => r[key]))].filter(v => v !== undefined && v !== "").sort();
+const baseText = { fontFamily: FONT, color: C.ink };
+const axisLine = { lineStyle: { color: C.grid } };
+const dashedGrid = { lineStyle: { type: "dotted", color: C.grid } };
+
+/* ================== 狀態 ================== */
+let RAW = [];
+const state = { region: "", agent: "", seasons: new Set(), monthsOff: new Set() };
+const charts = {};
+
+function filtered() {
+  return RAW.filter(r =>
+    (!state.region || r.region === state.region) &&
+    (!state.agent  || r.agent  === state.agent) &&
+    state.seasons.has(r.season) &&
+    !state.monthsOff.has(r.month)
+  );
+}
+
+/* ================== 多選下拉選單 ================== */
+function MultiSelect(prefix, onChange) {
+  const wrap = $(prefix + "Filter"), btn = $(prefix + "Btn"), panel = $(prefix + "Panel");
+  let options = [], checked = new Set();
+
+  const close = () => { panel.classList.remove("open"); btn.setAttribute("aria-expanded", false); };
+  const label = () => {
+    const n = checked.size;
+    btn.textContent = n === options.length ? "全部" : n === 0 ? "未選取"
+                    : n === 1 ? [...checked][0] : "多重選取...";
+  };
+  const draw = () => {
+    panel.innerHTML =
+      `<label><input type="checkbox" value="__all" ${checked.size === options.length ? "checked" : ""}> 全選</label>` +
+      options.map(o => `<label><input type="checkbox" value="${o}" ${checked.has(o) ? "checked" : ""}> ${o}</label>`).join("");
+    label();
+  };
+
+  btn.addEventListener("click", () => {
+    const open = panel.classList.toggle("open");
+    btn.setAttribute("aria-expanded", open);
+  });
+  document.addEventListener("click", e => { if (!wrap.contains(e.target)) close(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  panel.addEventListener("change", e => {
+    const boxes = [...panel.querySelectorAll('input:not([value="__all"])')];
+    if (e.target.value === "__all") boxes.forEach(b => b.checked = e.target.checked);
+    checked = new Set(boxes.filter(b => b.checked).map(b => b.value));
+    panel.querySelector('[value="__all"]').checked = checked.size === options.length;
+    label();
+    onChange(new Set(checked), options);
+  });
+
+  return {
+    // 設定選項；isChecked 決定每個選項預設是否勾選
+    setOptions(list, isChecked = () => true) {
+      options = list;
+      checked = new Set(list.filter(isChecked));
+      draw();
+      return new Set(checked);
+    }
+  };
+}
+
+/* ================== 篩選器 ================== */
+let monthSelect;
+
+function refreshMonthOptions() {
+  // 月別選項只列出目前勾選季別內的月份
+  const months = uniq(RAW.filter(r => state.seasons.has(r.season)), "month");
+  monthSelect.setOptions(months, m => !state.monthsOff.has(m));
+}
+
+function buildFilters() {
+  uniq(RAW, "region").forEach(v => $("fRegion").add(new Option(v, v)));
+  sortDesc(countBy(RAW, "agent")).forEach(d => $("fAgent").add(new Option(d[0], d[0])));
+  $("fRegion").addEventListener("change", e => { state.region = e.target.value; render(); });
+  $("fAgent").addEventListener("change",  e => { state.agent  = e.target.value; render(); });
+
+  const seasonSelect = MultiSelect("season", sel => {
+    state.seasons = sel;
+    refreshMonthOptions();
+    render();
+  });
+  monthSelect = MultiSelect("month", (sel, options) => {
+    options.forEach(m => sel.has(m) ? state.monthsOff.delete(m) : state.monthsOff.add(m));
+    render();
+  });
+
+  state.seasons = seasonSelect.setOptions(uniq(RAW, "season"));
+  refreshMonthOptions();
+}
+
+function titlePrefix() {
+  // 例：2026 Q3、2026 Q1–Q3、2026 Q1、Q3
+  const s = [...state.seasons].sort();
+  if (!s.length) return "";
+  const years = new Set(s.map(x => x.split(" ")[0]));
+  if (years.size > 1) return s.join("、") + " ";
+  const year = [...years][0];
+  const qs = s.map(x => +x.slice(-1));
+  const contiguous = qs.every((q, i) => i === 0 || q === qs[i - 1] + 1);
+  if (qs.length === 1) return `${year} Q${qs[0]} `;
+  return contiguous ? `${year} Q${qs[0]}–Q${qs[qs.length - 1]} ` : `${year} ${qs.map(q => "Q" + q).join("、")} `;
+}
+
+/* ================== 圖表 ================== */
+function initCharts() {
+  ["trendChart", "agentChart", "pieChart", "subtypeChart", "ipChart", "regionChart"]
+    .forEach(id => charts[id] = echarts.init($(id), null, { renderer: "svg" }));
+  let resizeTimer;
+  window.addEventListener("resize", () => {
+    Object.values(charts).forEach(c => c.resize());
+    clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 200);
+  });
+}
+
+function render() {
+  const rows = filtered();
+
+  // 標題：依季別篩選顯示
+  $("title").textContent = titlePrefix() + "IP&物販授權統計儀表板";
+
+  // KPI
+  $("kpiCases").textContent = rows.length.toLocaleString();
+  $("kpiIps").textContent = new Set(rows.map(r => r.ip)).size.toLocaleString();
+
+  // 活動走勢（依月份）
+  const months = [...countBy(rows, "month").entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  charts.trendChart.setOption({
+    textStyle: baseText,
+    grid: { left: 44, right: 24, top: 20, bottom: 46 },
+    tooltip: { trigger: "axis" },
+    xAxis: { type: "category", data: months.map(d => d[0]), name: "月份", nameLocation: "middle",
+             nameGap: 28, axisLine, axisTick: { show: false }, boundaryGap: true },
+    yAxis: { type: "value", splitLine: dashedGrid,
+             min: v => v.min < v.max * 0.5 ? 0 : Math.floor((v.min - (v.max - v.min) * 0.35) / 10) * 10,
+             max: v => Math.ceil((v.max + (v.max - v.min) * 0.1) / 10) * 10 },
+    series: [{
+      type: "line", data: months.map(d => d[1]),
+      lineStyle: { color: C.brownDark, width: 3 },
+      itemStyle: { color: C.brownDark }, symbolSize: 9,
+      label: { show: true, position: "bottom", distance: 8, fontWeight: 700, color: "#8A3A1E" }
+    }]
+  }, true);
+
+  // 授權 & 主辦方（可水平捲動）
+  const agents = sortDesc(countBy(rows, "agent"));
+  const narrow = $("agentChart").clientWidth < 500;
+  const visible = narrow ? 8 : 16;
+  charts.agentChart.setOption({
+    textStyle: baseText,
+    grid: { left: 52, right: 12, top: 26, bottom: 82 },
+    tooltip: { trigger: "axis" },
+    xAxis: { type: "category", data: agents.map(d => d[0]), axisLine, axisTick: { show: false },
+             axisLabel: { rotate: 90, width: 60, overflow: "truncate", color: C.muted } },
+    yAxis: { type: "value", name: "授權數量計數", nameLocation: "middle", nameGap: 36, splitLine: dashedGrid },
+    dataZoom: agents.length > visible ? [
+      { type: "slider", xAxisIndex: 0, startValue: 0, endValue: visible - 1, height: 10, bottom: 4,
+        brushSelect: false, showDetail: false, borderColor: "transparent",
+        fillerColor: "rgba(142,102,80,.45)", handleSize: 0, backgroundColor: "#E5D8C8" },
+      { type: "inside", xAxisIndex: 0, zoomOnMouseWheel: false, moveOnMouseWheel: true }
+    ] : [],
+    series: [{ type: "bar", data: agents.map(d => d[1]), barCategoryGap: "15%",
+               itemStyle: { color: C.brown }, label: { show: true, position: "top", color: C.muted } }]
+  }, true);
+
+  // 授權類型圓餅
+  const cats = sortDesc(countBy(rows, "category"));
+  charts.pieChart.setOption({
+    textStyle: baseText,
+    tooltip: { trigger: "item", formatter: p => `${p.name}<br>${p.value} (${p.percent.toFixed(1)}%)` },
+    legend: narrow
+      ? { orient: "horizontal", bottom: 0, left: "center", icon: "circle",
+          data: cats.map(d => d[0]), textStyle: { color: C.muted, fontSize: 13 } }
+      : { orient: "vertical", right: 0, top: "middle", icon: "circle",
+              data: cats.map(d => d[0]), textStyle: { color: C.muted, fontSize: 14 } },
+    series: [{
+      type: "pie", radius: narrow ? "55%" : "62%", center: narrow ? ["50%", "44%"] : ["36%", "52%"], startAngle: 90,
+      data: cats.map(d => ({ name: d[0], value: d[1],
+                             itemStyle: { color: CATEGORY_COLORS[d[0]] || C.brown } })),
+      label: { formatter: p => `${p.value}\n(${p.percent.toFixed(1)}%)`, color: C.ink, fontSize: 13 },
+      labelLine: { length: 8, length2: 12 }
+    }]
+  }, true);
+
+  // 授權類型細項（依授權類型堆疊）
+  const subTotal = sortDesc(countBy(rows.map(r => ({ k: r.subtype || "(空白)" })), "k"));
+  const subNames = subTotal.map(d => d[0]);
+  const catNames = sortDesc(countBy(rows, "category")).map(d => d[0]);
+  charts.subtypeChart.setOption({
+    textStyle: baseText,
+    grid: { left: 36, right: 8, top: 14, bottom: 40 },
+    tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
+    xAxis: { type: "category", data: subNames, axisLine, axisTick: { show: false },
+             axisLabel: { rotate: 35, interval: 0, color: C.muted, fontSize: 11,
+                          formatter: v => v.split("/")[0] } },   // 軸上只顯示中文名稱
+    yAxis: { type: "value", splitLine: dashedGrid },
+    series: catNames.map(cat => {
+      const m = countBy(rows.filter(r => r.category === cat).map(r => ({ k: r.subtype || "(空白)" })), "k");
+      return {
+        name: cat, type: "bar", stack: "total", barCategoryGap: "20%",
+        itemStyle: { color: CATEGORY_COLORS[cat] || C.brown },
+        data: subNames.map(n => m.get(n) || 0),
+        label: { show: true, position: "inside", color: "#fff", fontSize: 11,
+                 formatter: p => p.value >= (subTotal[0]?.[1] || 0) * 0.15 ? p.value : "" }
+      };
+    })
+  }, true);
+
+  // IP 統計（可垂直捲動）
+  const ips = [...countBy(rows, "ip").entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-Hant")).reverse(); // 反轉讓最大值在上方
+  const ipVisible = 13;
+  charts.ipChart.setOption({
+    textStyle: baseText,
+    grid: { left: 150, right: 36, top: 6, bottom: 26 },
+    tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
+    xAxis: { type: "value", splitLine: dashedGrid },
+    yAxis: { type: "category", data: ips.map(d => d[0]), axisLine, axisTick: { show: false },
+             axisLabel: { width: 140, overflow: "truncate", fontStyle: "italic", color: C.muted, fontSize: 13 } },
+    dataZoom: ips.length > ipVisible ? [
+      { type: "slider", yAxisIndex: 0, startValue: ips.length - ipVisible, endValue: ips.length - 1,
+        width: 8, right: 4, brushSelect: false, showDetail: false, borderColor: "transparent",
+        fillerColor: "rgba(142,102,80,.45)", handleSize: 0, backgroundColor: "#E5D8C8", zoomLock: true },
+      { type: "inside", yAxisIndex: 0, zoomOnMouseWheel: false, moveOnMouseWheel: true }
+    ] : [],
+    series: [{ type: "bar", data: ips.map(d => d[1]), barCategoryGap: "22%",
+               itemStyle: { color: C.brownDark }, label: { show: true, position: "right", color: C.muted } }]
+  }, true);
+
+  // 各地區
+  const regions = sortDesc(countBy(rows, "region")).reverse();
+  const regMax = regions.length ? regions[regions.length - 1][1] : 0;
+  charts.regionChart.setOption({
+    textStyle: baseText,
+    grid: { left: 110, right: 24, top: 10, bottom: 26 },
+    tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
+    xAxis: { type: "value", splitLine: dashedGrid },
+    yAxis: { type: "category", data: regions.map(d => d[0]), axisLine: { show: false }, axisTick: { show: false },
+             axisLabel: { width: 100, overflow: "truncate", color: C.muted, fontSize: 13 } },
+    series: [{
+      type: "bar", barCategoryGap: "35%", barMaxWidth: 60,
+      data: regions.map(d => {
+        const small = d[1] < regMax * 0.12;   // 數值太小時，標籤改放在長條外側
+        return { value: d[1], itemStyle: { color: REGION_COLORS[d[0]] || C.brown },
+                 label: small ? { position: "right", color: C.ink } : {} };
+      }),
+      label: { show: true, position: "insideRight", color: "#fff", fontWeight: 700, fontSize: 16 }
+    }]
+  }, true);
+}
+
+/* ================== 啟動 ================== */
+function showNotice(html) { const n = $("notice"); n.innerHTML = html; n.style.display = "block"; }
+
+Papa.parse(DATA_URL, {
+  download: true, header: true, skipEmptyLines: true,
+  transformHeader: h => h.trim().replace(/^\uFEFF/, ""),
+  transform: v => v.trim(),
+  complete: (res) => {
+    RAW = res.data;
+    if (!RAW.length) { showNotice(`找不到資料：<code>${DATA_URL}</code> 是空的，請放入至少一筆資料。`); return; }
+    initCharts(); buildFilters(); render();
+  },
+  error: () => showNotice(
+    `無法讀取 <code>${DATA_URL}</code>。如果你是直接雙擊開啟 index.html，瀏覽器會擋下讀檔；` +
+    `請在資料夾內執行 <code>python -m http.server</code> 後開啟 <code>http://localhost:8000</code>，` +
+    `或推上 GitHub Pages 後瀏覽。`)
+});
+</script>
 </body>
 </html>
