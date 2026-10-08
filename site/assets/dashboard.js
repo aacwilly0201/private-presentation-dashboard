@@ -109,7 +109,7 @@ function render() {
   // 標題：依月別／季別篩選顯示
   const s = [...state.seasons].sort(), m = [...state.months];
   const period = m.length === 1 ? m[0] : s.length === 1 ? s[0] : "";
-  $("title").textContent = (period ? period + " " : "") + "IP&物販授權統計儀表板";
+  $("title").textContent = (period ? period + " " : "") + "物販&IP授權統計儀表板";
 
   // KPI
   $("kpiCases").textContent = rows.length.toLocaleString();
